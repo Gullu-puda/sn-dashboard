@@ -932,15 +932,17 @@
                         stageCounts[stage] = (stageCounts[stage] || 0) + 1;
                     }
 
-                    // Accumulate S200 TAT across all rows where S200 TAT > 25
-                    let rawS200Tat = cleanRow['S200 TAT'];
-                    if (rawS200Tat !== undefined && rawS200Tat !== null) {
-                        let s200Str = String(rawS200Tat).trim().toLowerCase();
-                        if (s200Str !== '' && s200Str !== 'nan' && s200Str !== 'none' && s200Str !== 'null') {
-                            let s200Val = parseFloat(s200Str);
-                            if (!isNaN(s200Val) && s200Val > 25) {
-                                stageTatMetrics['S200'].sum += s200Val;
-                                stageTatMetrics['S200'].count++;
+                    // Accumulate S200 TAT only for rows in Stage === 'S200' where S200 TAT > 25
+                    if (stage.toUpperCase() === 'S200') {
+                        let rawS200Tat = cleanRow['S200 TAT'];
+                        if (rawS200Tat !== undefined && rawS200Tat !== null) {
+                            let s200Str = String(rawS200Tat).trim().toLowerCase();
+                            if (s200Str !== '' && s200Str !== 'nan' && s200Str !== 'none' && s200Str !== 'null') {
+                                let s200Val = parseFloat(s200Str);
+                                if (!isNaN(s200Val) && s200Val > 25) {
+                                    stageTatMetrics['S200'].sum += s200Val;
+                                    stageTatMetrics['S200'].count++;
+                                }
                             }
                         }
                     }
@@ -969,8 +971,14 @@
                 document.getElementById('kpi-status-avgtat').innerHTML = `${avgCurrentTat} <span class="text-lg font-medium opacity-80">days</span>`;
 
                 // --- Chart 1: Average TAT by Production Stage (Vertical Bar) ---
+                const s200Count = stageTatMetrics['S200'].count;
+                const s200Sum = stageTatMetrics['S200'].sum;
+                const s200Avg = s200Count > 0 ? Math.round(s200Sum / s200Count) : 0;
+                const s200Over25Count = s200Count;
+
                 let stageLabels = ['S200', 'S300A', 'S300', 'S600', 'S650A', 'S650'];
                 let avgTatData = stageLabels.map(s => {
+                    if (s === 'S200') return s200Avg;
                     return stageTatMetrics[s].count > 0 ? Math.round(stageTatMetrics[s].sum / stageTatMetrics[s].count) : 0;
                 });
 
@@ -1004,6 +1012,20 @@
                         },
                         plugins: { 
                             legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const baseLabel = `${context.dataset.label}: ${context.parsed.y}`;
+                                        if (context.label === 'S200') {
+                                            return [
+                                                baseLabel,
+                                                `Title Count (>25 Days): ${s200Over25Count}`
+                                            ];
+                                        }
+                                        return baseLabel;
+                                    }
+                                }
+                            },
                             datalabels: {
                                 anchor: 'end',
                                 align: 'end',
