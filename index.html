@@ -997,6 +997,10 @@
                     options: { 
                         responsive: true, 
                         maintainAspectRatio: false, 
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
                         layout: { padding: { top: 30 } },
                         onHover: (event, chartElement) => {
                             event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
@@ -1013,16 +1017,17 @@
                         plugins: { 
                             legend: { display: false },
                             tooltip: {
+                                mode: 'index',
+                                intersect: false,
                                 callbacks: {
                                     label: function(context) {
-                                        const baseLabel = `${context.dataset.label}: ${context.parsed.y}`;
                                         if (context.label === 'S200') {
                                             return [
-                                                baseLabel,
-                                                `Title Count (>25 Days): ${s200Over25Count}`
+                                                `> 25 Aging Days: ${context.parsed.y}`,
+                                                `Number of Titles: ${s200Over25Count}`
                                             ];
                                         }
-                                        return baseLabel;
+                                        return `${context.dataset.label}: ${context.parsed.y}`;
                                     }
                                 }
                             },
