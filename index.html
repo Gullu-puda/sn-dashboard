@@ -932,8 +932,21 @@
                         stageCounts[stage] = (stageCounts[stage] || 0) + 1;
                     }
 
-                    // Accumulate stage-specific TAT only for books currently sitting in that stage
-                    if (stageTatMetrics[stage]) {
+                    // Accumulate S200 TAT across all rows where S200 TAT > 25
+                    let rawS200Tat = cleanRow['S200 TAT'];
+                    if (rawS200Tat !== undefined && rawS200Tat !== null) {
+                        let s200Str = String(rawS200Tat).trim().toLowerCase();
+                        if (s200Str !== '' && s200Str !== 'nan' && s200Str !== 'none' && s200Str !== 'null') {
+                            let s200Val = parseFloat(s200Str);
+                            if (!isNaN(s200Val) && s200Val > 25) {
+                                stageTatMetrics['S200'].sum += s200Val;
+                                stageTatMetrics['S200'].count++;
+                            }
+                        }
+                    }
+
+                    // Accumulate stage-specific TAT only for books currently sitting in that stage (S300A-S650)
+                    if (stage !== 'S200' && stageTatMetrics[stage]) {
                         let rawStageTat = cleanRow[`${stage} TAT`];
                         if (rawStageTat !== undefined && rawStageTat !== null) {
                             let strVal = String(rawStageTat).trim().toLowerCase();
