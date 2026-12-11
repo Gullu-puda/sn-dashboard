@@ -621,6 +621,9 @@
                 const chartResponse = await fetch('/api/data?sheet=Month%20Wise%20Delivery%20Status');
                 const chartData = await chartResponse.json();
 
+                // Dynamically derive valid active months strictly from actual Delivered sheet rows
+                const validDeliveredMonths = new Set(monthsMap.keys());
+
                 let chartLabels = [];
                 let chartValues = [];
                 let monthKey = null;
@@ -647,14 +650,15 @@
                         // Ignore empty rows, pandas 'nan', and footer rows
                         if (monthStr && monthStr.toLowerCase() !== 'nan' && monthStr.toLowerCase() !== 'none' && monthStr !== 'null') {
                             let parsedDate = new Date(monthStr);
-                            if (!isNaN(parsedDate)) {
-                                let shortMonth = parsedDate.toLocaleString('default', { month: 'short' });
+                            if (!isNaN(parsedDate.getTime())) {
+                                let shortMonth = parsedDate.toLocaleString('en-US', { month: 'short' });
+                                if (shortMonth === 'Jul') shortMonth = 'July';
                                 let shortYear = String(parsedDate.getFullYear()).slice(-2);
                                 monthStr = `${shortMonth}${shortYear}`;
                             }
                             let countVal = parseFloat(cVal) || 0;
-                            // Only include months on the chart that actually have delivered titles (> 0)
-                            if (countVal > 0) {
+                            // Only include months on the chart that have delivered titles (> 0) AND exist in actual Delivered sheet data
+                            if (countVal > 0 && validDeliveredMonths.has(monthStr)) {
                                 chartLabels.push(monthStr);
                                 chartValues.push(countVal);
                             }
